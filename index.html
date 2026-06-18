@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RTT Mini-map WebGL2</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <canvas id="glCanvas" aria-label="WebGL2 scene"></canvas>
+
+    <div class="hud">
+      <section class="controls">
+        <b>Управление</b>
+        <span>WASD / стрелки - движение</span>
+        <span>Q / E - поворот chase-камеры</span>
+        <span>M - мини-карта</span>
+        <span>P - Picture-in-Picture</span>
+        <span>1 - обычная камера</span>
+        <span>2 - вид сверху</span>
+        <span>R - сброс</span>
+      </section>
+
+      <div id="miniFrame" class="viewport-frame">
+        <span>RTT Mini-map</span>
+      </div>
+      <div id="pipFrame" class="viewport-frame">
+        <span>Picture-in-Picture camera</span>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

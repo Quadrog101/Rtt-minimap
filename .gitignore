@@ -1,0 +1,9 @@
+mini-map-rtt-webgl2/
+presentation.pptx
+presentation.md
+*.inspect.ndjson
+verification-screenshot*.png
+create-presentation.mjs
+create-final-presentation.mjs
+server.out.log
+server.err.log
