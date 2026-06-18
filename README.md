@@ -1,82 +1,119 @@
-# RTT Mini-map WebGL2
+# Мини-карта в реальном времени на WebGL2
 
-Final computer graphics project: a real-time mini-map rendered with Render-To-Texture on pure WebGL2.
+Итоговый проект по компьютерной графике: браузерное приложение на чистом WebGL2, где мини-карта и окно Picture-in-Picture реализованы через Render-To-Texture.
 
-The project uses no graphics engines or helper libraries. Matrices, cameras, shaders, buffers, framebuffer objects, textures, and the render pipeline are implemented manually in JavaScript.
+В проекте не используются графические движки и вспомогательные библиотеки вроде Three.js, Babylon.js, Pixi.js, p5.js или glMatrix. Матрицы, камеры, буферы, FBO, текстуры, шейдеры и render pipeline реализованы вручную на JavaScript.
 
-## Features
+## Что реализовано
 
-- 3D racing-track scene with a controllable car.
-- Perspective chase camera for the main scene.
-- Real-time mini-map rendered from a top-down orthographic camera into an FBO texture.
-- Picture-in-Picture camera rendered into a second FBO texture.
-- UI quads that display the RTT textures over the main scene.
-- Procedural scene geometry: track, barriers, towers, bonuses, finish area, car parts.
-- Local road and ground textures loaded as WebGL textures with UV coordinates.
-- Simple directional lighting with normals.
-- Responsive canvas and FBO resizing.
+- 3D-сцена гоночного трека с управляемой машинкой.
+- Основная perspective chase-camera, которая следует за машинкой.
+- Мини-карта в реальном времени: сцена рендерится top-down orthographic camera в FBO texture.
+- Picture-in-Picture: отдельная камера рендерит сцену во второй FBO texture.
+- UI-квадраты, которые выводят RTT-текстуры поверх основной сцены.
+- Процедурная геометрия: трасса, бортики, башни, бонусы, финишная зона и машинка.
+- Локальные текстуры дороги и земли с UV-координатами.
+- Простое directional lighting с нормалями.
+- Корректное изменение размера canvas и FBO при изменении окна.
 
-## Run
+## Как запустить
 
-Use a local HTTP server because the app uses ES modules.
+Нужен локальный HTTP-сервер, потому что приложение использует ES modules.
 
-With Node.js:
+Вариант с Node.js:
 
 ```bash
 node local-server.cjs 8000
 ```
 
-Then open:
+Затем открыть в браузере:
 
 ```text
 http://127.0.0.1:8000/
 ```
 
-If port `8000` is already busy, use another port:
+Если порт `8000` уже занят, можно запустить на другом порту:
 
 ```bash
 node local-server.cjs 8001
 ```
 
-## Controls
-
-- `WASD` or arrow keys: move the car.
-- `Q / E`: rotate the chase camera.
-- `M`: toggle mini-map.
-- `P`: toggle Picture-in-Picture.
-- `1`: main chase camera.
-- `2`: debug top-down camera.
-- `R`: reset car position.
-
-## Frame Pipeline
+И открыть:
 
 ```text
-update input and car
-resize canvas and FBOs if needed
+http://127.0.0.1:8001/
+```
+
+## Управление
+
+- `WASD` или стрелки — движение машинки.
+- `Q / E` — поворот chase-camera.
+- `M` — включить или выключить мини-карту.
+- `P` — включить или выключить Picture-in-Picture.
+- `1` — основная камера за машинкой.
+- `2` — отладочный вид сверху.
+- `R` — сброс позиции машинки.
+
+## Как работает один кадр
+
+```text
+обновить ввод и положение машинки
+при необходимости обновить размеры canvas и FBO
 
 renderScene(topDownCamera) -> mini-map FBO color texture
 renderScene(pipCamera)     -> PiP FBO color texture
 renderScene(mainCamera)    -> default framebuffer
 
-disable depth test
-draw mini-map texture on UI quad
-draw PiP texture on UI quad
+отключить depth test
+нарисовать mini-map texture на UI quad
+нарисовать PiP texture на UI quad
 requestAnimationFrame(next frame)
 ```
 
-## WebGL Objects Used
+## Мини-карта
 
-- `VAO`, `VBO`, `IBO` for geometry.
-- Scene shader with position, normal, color, and UV attributes.
-- UI shader for drawing FBO textures.
-- `uniform` matrices: model, view, projection, normal matrix.
-- `sampler2D` textures for the road, ground, mini-map, and PiP views.
-- Two framebuffer objects: mini-map FBO and PiP FBO.
-- Color textures attached to FBOs.
-- Depth renderbuffers attached to FBOs.
-- Separate `viewport` setup for each render pass.
+Мини-карта создается через отдельный framebuffer object.
 
-## Project Structure
+Каждый кадр:
+
+1. Включается `miniFbo` через `gl.bindFramebuffer`.
+2. Сцена рендерится той же функцией `renderScene`, но с камерой сверху.
+3. Цвет записывается в color texture, прикрепленную к FBO.
+4. Depth test работает через depth renderbuffer, прикрепленный к этому же FBO.
+5. После основного рендера texture мини-карты выводится на экранный UI quad.
+
+Так как машинка является обычным объектом сцены, она автоматически видна на мини-карте и обновляется при движении.
+
+## Picture-in-Picture
+
+Picture-in-Picture работает похожим образом, но использует второй FBO и отдельную perspective camera.
+
+Эта камера находится в другой точке сцены и каждый кадр смотрит на машинку. Результат рендера записывается в `pipFbo.colorTexture`, а затем выводится в отдельное UI-окно.
+
+## Текстуры
+
+Для дороги и земли используются локальные PNG-текстуры:
+
+```text
+assets/road-texture.png
+assets/ground-texture.png
+```
+
+В геометрию добавлены UV-координаты. Scene shader получает `aUv` и использует `sampler2D`. Для обычных цветных объектов текстурирование отключается через uniform `uUseTexture`.
+
+## Используемые WebGL-сущности
+
+- `VAO`, `VBO`, `IBO` — хранение и описание геометрии.
+- Scene shader — рендер 3D-объектов с цветами, нормалями и текстурами.
+- UI shader — вывод RTT-текстур на экранные quad.
+- `uniform`-матрицы: `model`, `view`, `projection`, `normalMatrix`.
+- `sampler2D` — текстуры дороги, земли, мини-карты и PiP.
+- Два framebuffer object: для mini-map и Picture-in-Picture.
+- Color texture attachment для результата Render-To-Texture.
+- Depth renderbuffer attachment для корректного depth test.
+- Отдельный `viewport` для каждого render pass.
+
+## Структура проекта
 
 ```text
 index.html
